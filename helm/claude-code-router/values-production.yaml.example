@@ -1,0 +1,196 @@
+# Example production values for Claude Code Router
+# Copy this file to values-production.yaml and customize with your settings
+# Note: values-production.yaml is in .gitignore to protect your secrets
+
+replicaCount: 2  # For high availability
+
+image:
+  repository: musistudio/claude-code-router
+  pullPolicy: IfNotPresent
+  tag: ""  # Uses Chart.appVersion by default
+
+service:
+  type: ClusterIP
+  port: 3456
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    cert-manager.io/cluster-issuer: "letsencrypt-prod"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+    # Uncomment for basic auth protection
+    # nginx.ingress.kubernetes.io/auth-type: basic
+    # nginx.ingress.kubernetes.io/auth-secret: claude-code-router-basic-auth
+    # nginx.ingress.kubernetes.io/auth-realm: 'Authentication Required'
+  hosts:
+    - host: claude-router.yourdomain.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: claude-code-router-tls
+      hosts:
+        - claude-router.yourdomain.com
+
+resources:
+  limits:
+    cpu: 2000m
+    memory: 2Gi
+  requests:
+    cpu: 500m
+    memory: 512Mi
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+
+persistence:
+  enabled: true
+  accessMode: ReadWriteOnce
+  size: 5Gi
+  # storageClass: "fast-ssd"  # Uncomment and set your storage class
+
+# Claude Code Router configuration
+config:
+  # API key for authenticating requests to the router
+  apiKey: "your-secure-router-api-key-here"
+  
+  host: "0.0.0.0"
+  log: true
+  logLevel: "info"
+  apiTimeoutMs: 600000
+  nonInteractiveMode: true
+  
+  # Optional proxy
+  # proxyUrl: "http://proxy.yourdomain.com:8080"
+  
+  # Provider configurations
+  providers:
+    # OpenRouter configuration
+    - name: openrouter
+      api_base_url: https://openrouter.ai/api/v1/chat/completions
+      api_key: "$OPENROUTER_API_KEY"  # Use env var
+      models:
+        - anthropic/claude-sonnet-4
+        - anthropic/claude-3.5-sonnet
+        - google/gemini-2.5-pro-preview
+      transformer:
+        use:
+          - openrouter
+    
+    # DeepSeek configuration
+    - name: deepseek
+      api_base_url: https://api.deepseek.com/chat/completions
+      api_key: "$DEEPSEEK_API_KEY"  # Use env var
+      models:
+        - deepseek-chat
+        - deepseek-reasoner
+      transformer:
+        use:
+          - deepseek
+        deepseek-chat:
+          use:
+            - tooluse
+    
+    # Gemini configuration
+    - name: gemini
+      api_base_url: https://generativelanguage.googleapis.com/v1beta/models/
+      api_key: "$GEMINI_API_KEY"  # Use env var
+      models:
+        - gemini-2.5-flash
+        - gemini-2.5-pro
+      transformer:
+        use:
+          - gemini
+  
+  # Router configuration
+  router:
+    default: "deepseek,deepseek-chat"
+    background: "deepseek,deepseek-chat"
+    think: "deepseek,deepseek-reasoner"
+    longContext: "openrouter,anthropic/claude-sonnet-4"
+    longContextThreshold: 60000
+    webSearch: "gemini,gemini-2.5-flash"
+
+# Use existing secret or create new one
+secrets:
+  # Option 1: Use existing secret (recommended)
+  existingSecret: "claude-code-router-secrets"
+  
+  # Option 2: Create new secret (not recommended for production)
+  create: false
+  apiKeys:
+    openai: ""
+    deepseek: ""
+    gemini: ""
+    openrouter: ""
+
+# Environment variables - reference secrets
+env:
+  - name: OPENROUTER_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: claude-code-router-secrets
+        key: openrouter-api-key
+  - name: DEEPSEEK_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: claude-code-router-secrets
+        key: deepseek-api-key
+  - name: GEMINI_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: claude-code-router-secrets
+        key: gemini-api-key
+
+# Node selector for scheduling
+nodeSelector: {}
+  # kubernetes.io/hostname: worker-node-1
+
+# Tolerations for scheduling
+tolerations: []
+  # - key: "dedicated"
+  #   operator: "Equal"
+  #   value: "claude-router"
+  #   effect: "NoSchedule"
+
+# Affinity rules
+affinity:
+  # Pod anti-affinity to distribute pods across nodes
+  podAntiAffinity:
+    preferredDuringSchedulingIgnoredDuringExecution:
+      - weight: 100
+        podAffinityTerm:
+          labelSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values:
+                  - claude-code-router
+          topologyKey: kubernetes.io/hostname
+
+# Service account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Pod annotations
+podAnnotations:
+  prometheus.io/scrape: "false"  # Set to "true" if you add metrics
+
+# Security context
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop:
+      - ALL
+  readOnlyRootFilesystem: false
