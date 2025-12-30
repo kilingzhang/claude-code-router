@@ -1,0 +1,89 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: claude-code-router
+  namespace: claude-code-router
+  labels:
+    app: claude-code-router
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: claude-code-router
+  template:
+    metadata:
+      labels:
+        app: claude-code-router
+    spec:
+      containers:
+      - name: claude-code-router
+        image: musistudio/claude-code-router:latest
+        imagePullPolicy: Always
+        ports:
+        - containerPort: 3456
+          name: http
+          protocol: TCP
+        env:
+        - name: NODE_ENV
+          value: "production"
+        # Optional: Uncomment to use API keys from secrets
+        # - name: OPENAI_API_KEY
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: claude-code-router-secret
+        #       key: OPENAI_API_KEY
+        # - name: DEEPSEEK_API_KEY
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: claude-code-router-secret
+        #       key: DEEPSEEK_API_KEY
+        # - name: GEMINI_API_KEY
+        #   valueFrom:
+        #     secretKeyRef:
+        #       name: claude-code-router-secret
+        #       key: GEMINI_API_KEY
+        volumeMounts:
+        - name: config
+          mountPath: /root/.claude-code-router
+          readOnly: false
+        - name: data
+          mountPath: /root/.claude-code-router/logs
+        # Uncomment to use config from secret instead of configmap
+        # - name: secret-config
+        #   mountPath: /root/.claude-code-router/config.json
+        #   subPath: config.json
+        #   readOnly: true
+        resources:
+          requests:
+            memory: "256Mi"
+            cpu: "100m"
+          limits:
+            memory: "1Gi"
+            cpu: "1000m"
+        livenessProbe:
+          httpGet:
+            path: /api/config
+            port: 3456
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 3
+        readinessProbe:
+          httpGet:
+            path: /api/config
+            port: 3456
+          initialDelaySeconds: 10
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 3
+      volumes:
+      - name: config
+        configMap:
+          name: claude-code-router-config
+      - name: data
+        persistentVolumeClaim:
+          claimName: claude-code-router-data
+      # Uncomment to use config from secret
+      # - name: secret-config
+      #   secret:
+      #     secretName: claude-code-router-secret

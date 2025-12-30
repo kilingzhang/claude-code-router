@@ -476,6 +476,39 @@ jobs:
 
 这种设置可以实现有趣的自动化，例如在非高峰时段运行任务以降低 API 成本。
 
+## ☸️ Kubernetes 部署
+
+将 Claude Code Router 部署到 Kubernetes 用于生产环境。我们提供原始清单文件和 Helm chart 以便于部署。
+
+### 使用 Helm 快速开始
+
+```bash
+# 使用 Helm 安装
+helm install claude-code-router ./helm/claude-code-router \
+  --set config.router.default="openrouter,anthropic/claude-3.5-sonnet" \
+  --set config.providers[0].name="openrouter" \
+  --set config.providers[0].api_key="YOUR_API_KEY"
+
+# 或使用 kubectl 部署
+./k8s/deploy.sh
+```
+
+### 特性
+
+- **持久化存储**: 日志存储在持久卷中
+- **ConfigMap 和 Secrets**: 安全的配置管理
+- **健康检查**: 内置存活和就绪探针
+- **Ingress 支持**: 使用 TLS 轻松进行外部访问
+- **水平扩展**: 支持自动扩展以实现高可用性
+- **Helm Chart**: 灵活部署，可自定义配置
+
+### 文档
+
+有关详细的 Kubernetes 部署说明，请参阅：
+- [Kubernetes 部署指南](K8S_DEPLOYMENT.md) - 全面的部署文档
+- [k8s/README.md](k8s/README.md) - kubectl 快速入门
+- [helm/README.md](helm/README.md) - Helm chart 文档
+
 ## 📝 深入阅读
 
 -   [项目动机和工作原理](blog/zh/项目初衷及原理.md)

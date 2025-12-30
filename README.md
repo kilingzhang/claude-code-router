@@ -530,6 +530,39 @@ jobs:
 
 This setup allows for interesting automations, like running tasks during off-peak hours to reduce API costs.
 
+## ☸️ Kubernetes Deployment
+
+Deploy Claude Code Router to Kubernetes for production use. We provide both raw manifests and Helm charts for easy deployment.
+
+### Quick Start with Helm
+
+```bash
+# Install with Helm
+helm install claude-code-router ./helm/claude-code-router \
+  --set config.router.default="openrouter,anthropic/claude-3.5-sonnet" \
+  --set config.providers[0].name="openrouter" \
+  --set config.providers[0].api_key="YOUR_API_KEY"
+
+# Or deploy with kubectl
+./k8s/deploy.sh
+```
+
+### Features
+
+- **Persistent Storage**: Logs are stored in persistent volumes
+- **ConfigMap & Secrets**: Secure configuration management
+- **Health Checks**: Built-in liveness and readiness probes
+- **Ingress Support**: Easy external access with TLS
+- **Horizontal Scaling**: Auto-scaling support for high availability
+- **Helm Chart**: Flexible deployment with customizable values
+
+### Documentation
+
+For detailed Kubernetes deployment instructions, see:
+- [Kubernetes Deployment Guide](K8S_DEPLOYMENT.md) - Comprehensive deployment documentation
+- [k8s/README.md](k8s/README.md) - Quick start with kubectl
+- [helm/README.md](helm/README.md) - Helm chart documentation
+
 ## 📝 Further Reading
 
 - [Project Motivation and How It Works](blog/en/project-motivation-and-how-it-works.md)
