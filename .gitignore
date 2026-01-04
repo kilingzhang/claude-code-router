@@ -6,3 +6,12 @@ dist
 .DS_Store
 .vscode
 tsconfig.tsbuildinfo
+
+# Kubernetes secrets - never commit actual secrets
+k8s/secret.yaml
+k8s/ingress.yaml
+
+# Helm values with secrets
+helm/claude-code-router/values-production.yaml
+helm/claude-code-router/values-*.yaml
+!helm/claude-code-router/values.yaml

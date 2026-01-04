@@ -1,0 +1,23 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: claude-code-router-config
+  namespace: claude-code-router
+data:
+  config.json: |
+    {
+      "HOST": "0.0.0.0",
+      "LOG": true,
+      "LOG_LEVEL": "info",
+      "API_TIMEOUT_MS": 600000,
+      "NON_INTERACTIVE_MODE": true,
+      "Providers": [],
+      "Router": {
+        "default": "",
+        "background": "",
+        "think": "",
+        "longContext": "",
+        "longContextThreshold": 60000,
+        "webSearch": ""
+      }
+    }

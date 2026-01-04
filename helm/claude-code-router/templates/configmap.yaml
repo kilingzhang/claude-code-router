@@ -1,0 +1,40 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "claude-code-router.fullname" . }}
+  labels:
+    {{- include "claude-code-router.labels" . | nindent 4 }}
+data:
+  config.json: |
+    {
+      {{- if .Values.config.apiKey }}
+      "APIKEY": {{ .Values.config.apiKey | quote }},
+      {{- end }}
+      "HOST": {{ .Values.config.host | quote }},
+      "LOG": {{ .Values.config.log }},
+      "LOG_LEVEL": {{ .Values.config.logLevel | quote }},
+      "API_TIMEOUT_MS": {{ .Values.config.apiTimeoutMs }},
+      "NON_INTERACTIVE_MODE": {{ .Values.config.nonInteractiveMode }},
+      {{- if .Values.config.proxyUrl }}
+      "PROXY_URL": {{ .Values.config.proxyUrl | quote }},
+      {{- end }}
+      "Providers": {{ .Values.config.providers | toJson }},
+      "Router": {
+        {{- if .Values.config.router.default }}
+        "default": {{ .Values.config.router.default | quote }},
+        {{- end }}
+        {{- if .Values.config.router.background }}
+        "background": {{ .Values.config.router.background | quote }},
+        {{- end }}
+        {{- if .Values.config.router.think }}
+        "think": {{ .Values.config.router.think | quote }},
+        {{- end }}
+        {{- if .Values.config.router.longContext }}
+        "longContext": {{ .Values.config.router.longContext | quote }},
+        {{- end }}
+        "longContextThreshold": {{ .Values.config.router.longContextThreshold }},
+        {{- if .Values.config.router.webSearch }}
+        "webSearch": {{ .Values.config.router.webSearch | quote }}
+        {{- end }}
+      }
+    }
